@@ -1,8 +1,7 @@
 // Package selcom is a Go client for the Selcom API Gateway.
 //
-// It is a port of the PHP package selcom/selcom-apigw-client, extended with
-// proper error handling, context support, RS256 signing, typed services and
-// webhook verification.
+// It signs every request (HS256 or RS256), wraps the gateway's services in
+// typed methods, reports failures as errors and verifies inbound callbacks.
 package selcom
 
 import (

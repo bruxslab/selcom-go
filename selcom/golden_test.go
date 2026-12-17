@@ -19,8 +19,8 @@ type golden struct {
 	Body         string `json:"body"`
 }
 
-// loadGolden reads signatures produced by the original PHP client
-// (see tools/gen_golden.php).
+// loadGolden reads known-good signatures for the cases below, computed with
+// the test key and secret at a fixed timestamp.
 func loadGolden(t *testing.T) map[string]golden {
 	t.Helper()
 	b, err := os.ReadFile("testdata/golden.json")
@@ -34,8 +34,7 @@ func loadGolden(t *testing.T) map[string]golden {
 	return g
 }
 
-// The same payloads as tools/gen_golden.php, in the same order and with the
-// same value types.
+// Payloads for testdata/golden.json, in signing order.
 var goldenCases = map[string]Fields{
 	"readme_order": {
 		{"vendor", "VENDORTILL"}, {"order_id", "1218d5Qb"}, {"buyer_email", "john@example.com"},
@@ -57,7 +56,7 @@ var goldenCases = map[string]Fields{
 	},
 }
 
-func TestSignaturesMatchPHP(t *testing.T) {
+func TestSignaturesMatchGolden(t *testing.T) {
 	g := loadGolden(t)
 	for name, fields := range goldenCases {
 		want, ok := g[name]
@@ -69,13 +68,13 @@ func TestSignaturesMatchPHP(t *testing.T) {
 			t.Fatalf("%s: %v", name, err)
 		}
 		if got.Digest != want.Digest {
-			t.Errorf("%s: digest = %s, PHP = %s", name, got.Digest, want.Digest)
+			t.Errorf("%s: digest = %s, want %s", name, got.Digest, want.Digest)
 		}
 		if got.SignedFields != want.SignedFields {
-			t.Errorf("%s: signed fields = %q, PHP = %q", name, got.SignedFields, want.SignedFields)
+			t.Errorf("%s: signed fields = %q, want %q", name, got.SignedFields, want.SignedFields)
 		}
 		if got.Authorization != want.Auth {
-			t.Errorf("%s: authorization = %q, PHP = %q", name, got.Authorization, want.Auth)
+			t.Errorf("%s: authorization = %q, want %q", name, got.Authorization, want.Auth)
 		}
 		if got.DigestMethod != "HS256" {
 			t.Errorf("%s: digest method = %q", name, got.DigestMethod)
@@ -83,7 +82,7 @@ func TestSignaturesMatchPHP(t *testing.T) {
 	}
 }
 
-func TestTimestampFormatMatchesPHP(t *testing.T) {
+func TestTimestampFormat(t *testing.T) {
 	g := loadGolden(t)
 	ts := g["single"].Timestamp // e.g. 2026-12-17T13:50:24+03:00
 	parsed, err := parseRFC3339(ts)
@@ -91,6 +90,6 @@ func TestTimestampFormatMatchesPHP(t *testing.T) {
 		t.Fatal(err)
 	}
 	if got := FormatTimestamp(parsed); got != ts {
-		t.Errorf("FormatTimestamp = %q, PHP date('c') = %q", got, ts)
+		t.Errorf("FormatTimestamp = %q, want %q", got, ts)
 	}
 }

@@ -46,7 +46,7 @@ func (r *Response) DecodeData(v any) error {
 	return nil
 }
 
-// Map returns the whole response as a generic map, like the PHP client.
+// Map returns the whole response as a generic map.
 func (r *Response) Map() (map[string]any, error) {
 	var m map[string]any
 	err := json.Unmarshal(r.Raw, &m)

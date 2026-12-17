@@ -24,7 +24,6 @@ type Signer interface {
 }
 
 // HMACSigner signs with HMAC-SHA256 and the API secret (HS256).
-// This is the only method the PHP client supports.
 type HMACSigner struct{ Secret string }
 
 func (HMACSigner) Method() string { return "HS256" }
@@ -76,7 +75,7 @@ func ParseRSAPrivateKey(pemBytes []byte) (*rsa.PrivateKey, error) {
 // so a fixed zone avoids depending on the system's tz database.
 var eat = time.FixedZone("EAT", 3*60*60)
 
-// FormatTimestamp formats t like PHP's date('c') in Africa/Dar_es_Salaam,
+// FormatTimestamp formats t as ISO 8601 in Africa/Dar_es_Salaam time,
 // e.g. 2026-12-17T13:23:00+03:00.
 func FormatTimestamp(t time.Time) string {
 	return t.In(eat).Format("2006-01-02T15:04:05-07:00")
@@ -88,13 +87,13 @@ func SigningString(timestamp string, fields Fields) (string, error) {
 	sb.WriteString("timestamp=")
 	sb.WriteString(timestamp)
 	if len(fields) == 0 {
-		// The PHP client does explode(',', '') here, which yields one empty
-		// key, so an empty payload is signed as "timestamp=...&=". Match it.
+		// An empty payload is signed with one empty key, "timestamp=...&=",
+		// the form the gateway expects when Signed-Fields is empty.
 		sb.WriteString("&=")
 		return sb.String(), nil
 	}
 	for _, f := range fields {
-		s, err := phpString(f.Value)
+		s, err := formatValue(f.Value)
 		if err != nil {
 			return "", fmt.Errorf("field %q: %w", f.Key, err)
 		}
@@ -115,7 +114,7 @@ type AuthHeaders struct {
 	SignedFields  string
 }
 
-// ComputeHeaders is the equivalent of the PHP client's computeHeader.
+// ComputeHeaders signs fields and returns the authentication headers.
 func ComputeHeaders(apiKey string, signer Signer, timestamp string, fields Fields) (AuthHeaders, error) {
 	data, err := SigningString(timestamp, fields)
 	if err != nil {

@@ -1,8 +1,7 @@
 # selcom-go
 
-Go client for the Selcom API Gateway. A port of the PHP package
-`selcom/selcom-apigw-client`, extended with typed services, error handling,
-RS256 signing and webhook verification.
+Go client for the Selcom API Gateway: request signing (HS256 and RS256),
+typed services, structured errors and verification of inbound callbacks.
 
 ```go
 import "github.com/bruxslab/selcom-go/selcom"
@@ -26,24 +25,16 @@ See `example/main.go` for a full flow including the webhook handler.
 |---|---|
 | `selcom/client.go` | `Client`, options, `Post` / `Get` / `Delete` / `Do`, retries |
 | `selcom/signer.go` | Signing string, HS256 + RS256 signers, timestamp format |
-| `selcom/fields.go` | Ordered `Fields` type, PHP-compatible value formatting |
+| `selcom/fields.go` | Ordered `Fields` type, value formatting for signing |
 | `selcom/response.go` | Response envelope, `FlexString` |
 | `selcom/errors.go` | `APIError`, `IsResultCode` |
 | `selcom/checkout.go` | Checkout service: all 12 endpoints |
 | `selcom/webhook.go` | `ParseWebhook`, `WebhookHandler` |
-| `tools/gen_golden.php` | Produces `selcom/testdata/golden.json` with the original PHP client |
 
-## Mapping from the PHP package
+## Generic calls
 
-| PHP | Go |
-|---|---|
-| `new Client($url, $key, $secret)` | `selcom.New(url, key, secret, opts...)` |
-| `computeHeader($data)` | `selcom.ComputeHeaders(key, signer, ts, fields)` |
-| `postFunc($path, $data)` | `client.Post(ctx, path, fields)` |
-| `getFunc($path, $data)` | `client.Get(ctx, path, fields)` |
-| `deleteFunc($path, $data)` | `client.Delete(ctx, path, fields)` |
-
-Generic calls still work for any endpoint not wrapped yet:
+`Post`, `Get` and `Delete` sign and send any endpoint that has no typed
+method yet:
 
 ```go
 resp, err := client.Post(ctx, "/v1/vendor/balance", selcom.Fields{}.Add("vendor", "VENDORTILL"))
@@ -51,8 +42,8 @@ resp, err := client.Post(ctx, "/v1/vendor/balance", selcom.Fields{}.Add("vendor"
 
 ## Behaviour
 
-- **Signatures match the PHP client byte for byte.** Tests compare against
-  digests produced by running the original PHP code (`go test ./...`).
+- **Signatures are checked against known-good vectors** in
+  `selcom/testdata/golden.json` (`go test ./...`).
 - **Errors.** Network failures, non-JSON replies, HTTP errors and any
   `resultcode` other than `000` (success) or `111` (in progress) return an
   error. `*APIError` carries the result code, message and full response.

@@ -9,7 +9,7 @@ import (
 	"testing"
 )
 
-// webhookRequest builds a callback signed by the original PHP client.
+// webhookRequest builds a callback signed with the test secret.
 func webhookRequest(t *testing.T, mutate func(r *http.Request, body *string)) *http.Request {
 	g := loadGolden(t)["webhook"]
 	body := g.Body
@@ -33,7 +33,7 @@ type bodyReader struct{ *strings.Reader }
 
 func (bodyReader) Close() error { return nil }
 
-func TestWebhookSignedByPHPVerifies(t *testing.T) {
+func TestWebhookValidSignatureVerifies(t *testing.T) {
 	ev, err := ParseWebhook(webhookRequest(t, nil), testSecret)
 	if err != nil {
 		t.Fatal(err)

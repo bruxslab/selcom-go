@@ -20,12 +20,12 @@ type Field struct {
 // Fields is an ordered list of request parameters.
 //
 // Order matters: it is the order used in the Signed-Fields header and in the
-// signing string, exactly like PHP's insertion-ordered arrays.
+// signing string, so fields are signed exactly as they were added.
 type Fields []Field
 
 // ErrNestedValue is returned when a field value is a map, slice or struct.
-// Selcom signs flat key=value pairs only (the PHP client would silently sign
-// the literal string "Array"), so nested values are refused up front.
+// Selcom signs flat key=value pairs only, so nested values are refused up
+// front instead of producing a signature the gateway would reject.
 var ErrNestedValue = errors.New("selcom: nested values cannot be signed; use flat keys such as \"billing.firstname\"")
 
 // Add appends a field and returns the list, for chaining.
@@ -64,7 +64,7 @@ func (f Fields) validate() error {
 			return fmt.Errorf("selcom: duplicate field %q", fl.Key)
 		}
 		seen[fl.Key] = true
-		if _, err := phpString(fl.Value); err != nil {
+		if _, err := formatValue(fl.Value); err != nil {
 			return fmt.Errorf("field %q: %w", fl.Key, err)
 		}
 	}
@@ -96,11 +96,11 @@ func (f Fields) jsonBody() ([]byte, error) {
 }
 
 // query encodes the fields as a URL query string, keeping their order.
-// Spaces become "+", matching PHP's http_build_query.
+// Spaces become "+".
 func (f Fields) query() string {
 	parts := make([]string, 0, len(f))
 	for _, fl := range f {
-		s, _ := phpString(fl.Value)
+		s, _ := formatValue(fl.Value)
 		parts = append(parts, url.QueryEscape(fl.Key)+"="+url.QueryEscape(s))
 	}
 	return strings.Join(parts, "&")
@@ -116,9 +116,10 @@ func marshalNoEscape(v any) ([]byte, error) {
 	return bytes.TrimRight(buf.Bytes(), "\n"), nil
 }
 
-// phpString converts a value to a string the way PHP's strval does,
-// which is how the original client builds the signing string.
-func phpString(v any) (string, error) {
+// formatValue converts a value to the text used in the signing string and the
+// query string: booleans become "1" or "", nil becomes "", numbers use their
+// shortest exact decimal form.
+func formatValue(v any) (string, error) {
 	switch t := v.(type) {
 	case nil:
 		return "", nil
@@ -150,9 +151,9 @@ func phpString(v any) (string, error) {
 	case uint64:
 		return strconv.FormatUint(t, 10), nil
 	case float32:
-		return phpFloat(float64(t))
+		return formatFloat(float64(t))
 	case float64:
-		return phpFloat(t)
+		return formatFloat(t)
 	case json.Number:
 		return t.String(), nil
 	case fmt.Stringer:
@@ -162,7 +163,7 @@ func phpString(v any) (string, error) {
 	}
 }
 
-func phpFloat(f float64) (string, error) {
+func formatFloat(f float64) (string, error) {
 	if math.IsNaN(f) || math.IsInf(f, 0) {
 		return "", errors.New("selcom: NaN or Inf cannot be sent")
 	}
