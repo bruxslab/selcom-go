@@ -1,4 +1,4 @@
-package selcom
+package tests
 
 import (
 	"context"
@@ -9,6 +9,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"github.com/bruxslab/selcom-go/selcom"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -40,10 +41,10 @@ func fakeServer(t *testing.T, status int, reply string, got *captured) *httptest
 	return srv
 }
 
-func newTestClient(t *testing.T, url string, opts ...Option) *Client {
+func newTestClient(t *testing.T, url string, opts ...selcom.Option) *selcom.Client {
 	t.Helper()
-	opts = append([]Option{WithClock(fixedNow), WithBackoff(time.Millisecond)}, opts...)
-	c, err := New(url, testKey, testSecret, opts...)
+	opts = append([]selcom.Option{selcom.WithClock(fixedNow), selcom.WithBackoff(time.Millisecond)}, opts...)
+	c, err := selcom.New(url, testKey, testSecret, opts...)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -57,7 +58,7 @@ func TestPostSendsSignedJSONInOrder(t *testing.T) {
 	srv := fakeServer(t, 200, okReply, &got)
 	c := newTestClient(t, srv.URL)
 
-	f := Fields{}.Add("vendor", "V1").Add("amount", 8000).Add("buyer_name", "A & B <x>")
+	f := selcom.Fields{}.Add("vendor", "V1").Add("amount", 8000).Add("buyer_name", "A & B <x>")
 	if _, err := c.Post(context.Background(), "/v1/checkout/x", f); err != nil {
 		t.Fatal(err)
 	}
@@ -74,7 +75,7 @@ func TestPostSendsSignedJSONInOrder(t *testing.T) {
 		t.Errorf("signed fields = %q", got.header.Get("Signed-Fields"))
 	}
 	// Recompute independently of ComputeHeaders.
-	want, _ := HMACSigner{testSecret}.Sign("timestamp=2026-12-17T13:00:00+03:00&vendor=V1&amount=8000&buyer_name=A & B <x>")
+	want, _ := selcom.HMACSigner{Secret: testSecret}.Sign("timestamp=2026-12-17T13:00:00+03:00&vendor=V1&amount=8000&buyer_name=A & B <x>")
 	if got.header.Get("Digest") != want {
 		t.Errorf("digest mismatch")
 	}
@@ -84,7 +85,7 @@ func TestGetPutsFieldsInQuery(t *testing.T) {
 	var got captured
 	srv := fakeServer(t, 200, `{"resultcode":"000","data":[]}`, &got)
 	c := newTestClient(t, srv.URL)
-	_, err := c.Get(context.Background(), "v1/x", Fields{}.Add("order_id", "A B").Add("n", 5))
+	_, err := c.Get(context.Background(), "v1/x", selcom.Fields{}.Add("order_id", "A B").Add("n", 5))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -97,15 +98,15 @@ func TestResultCodeErrors(t *testing.T) {
 	var got captured
 	srv := fakeServer(t, 200, `{"reference":"r1","resultcode":"403","result":"FAIL","message":"Invalid signature","data":[]}`, &got)
 	c := newTestClient(t, srv.URL)
-	resp, err := c.Post(context.Background(), "/x", Fields{}.Add("a", 1))
-	var ae *APIError
+	resp, err := c.Post(context.Background(), "/x", selcom.Fields{}.Add("a", 1))
+	var ae *selcom.APIError
 	if !errors.As(err, &ae) || ae.ResultCode != "403" || ae.Message != "Invalid signature" {
 		t.Fatalf("err = %v", err)
 	}
 	if resp == nil || resp.Reference != "r1" {
 		t.Errorf("response should still be returned")
 	}
-	if !IsResultCode(err, "403") {
+	if !selcom.IsResultCode(err, "403") {
 		t.Errorf("IsResultCode false")
 	}
 }
@@ -125,7 +126,7 @@ func TestNonJSONResponse(t *testing.T) {
 	srv := fakeServer(t, 500, `<html>oops</html>`, &got)
 	c := newTestClient(t, srv.URL)
 	_, err := c.Post(context.Background(), "/x", nil)
-	if !errors.Is(err, ErrInvalidResponse) || !strings.Contains(err.Error(), "500") {
+	if !errors.Is(err, selcom.ErrInvalidResponse) || !strings.Contains(err.Error(), "500") {
 		t.Fatalf("err = %v", err)
 	}
 }
@@ -142,7 +143,7 @@ func TestRetriesGetButNeverPost(t *testing.T) {
 		io.WriteString(w, `{"resultcode":"000","data":[]}`)
 	}))
 	defer srv.Close()
-	c := newTestClient(t, srv.URL, WithRetries(2))
+	c := newTestClient(t, srv.URL, selcom.WithRetries(2))
 
 	if _, err := c.Get(context.Background(), "/x", nil); err != nil {
 		t.Fatalf("GET should succeed on 3rd attempt: %v", err)
@@ -156,7 +157,7 @@ func TestRetriesGetButNeverPost(t *testing.T) {
 	if err == nil || calls != 1 {
 		t.Fatalf("POST must not retry: calls=%d err=%v", calls, err)
 	}
-	var ae *APIError
+	var ae *selcom.APIError
 	if !errors.As(err, &ae) || ae.HTTPStatus != 503 {
 		t.Fatalf("err = %v", err)
 	}
@@ -177,10 +178,10 @@ func TestContextCancel(t *testing.T) {
 
 func TestRejectsNestedAndDuplicateFields(t *testing.T) {
 	c := newTestClient(t, "http://unused")
-	if _, err := c.Post(context.Background(), "/x", Fields{}.Add("items", []string{"a"})); !errors.Is(err, ErrNestedValue) {
+	if _, err := c.Post(context.Background(), "/x", selcom.Fields{}.Add("items", []string{"a"})); !errors.Is(err, selcom.ErrNestedValue) {
 		t.Errorf("nested: %v", err)
 	}
-	if _, err := c.Post(context.Background(), "/x", Fields{}.Add("a", 1).Add("a", 2)); err == nil {
+	if _, err := c.Post(context.Background(), "/x", selcom.Fields{}.Add("a", 1).Add("a", 2)); err == nil {
 		t.Errorf("duplicate key accepted")
 	}
 }
@@ -189,8 +190,8 @@ func TestRS256(t *testing.T) {
 	key, _ := rsa.GenerateKey(rand.Reader, 2048)
 	var got captured
 	srv := fakeServer(t, 200, `{"resultcode":"000"}`, &got)
-	c := newTestClient(t, srv.URL, WithSigner(RSASigner{Key: key}))
-	if _, err := c.Post(context.Background(), "/x", Fields{}.Add("a", "1")); err != nil {
+	c := newTestClient(t, srv.URL, selcom.WithSigner(selcom.RSASigner{Key: key}))
+	if _, err := c.Post(context.Background(), "/x", selcom.Fields{}.Add("a", "1")); err != nil {
 		t.Fatal(err)
 	}
 	if got.header.Get("Digest-Method") != "RS256" {
@@ -204,16 +205,16 @@ func TestRS256(t *testing.T) {
 }
 
 func TestNewValidates(t *testing.T) {
-	if _, err := New("", "k", "s"); err == nil {
+	if _, err := selcom.New("", "k", "s"); err == nil {
 		t.Error("empty baseURL accepted")
 	}
-	if _, err := New("http://x", "k", ""); err == nil {
+	if _, err := selcom.New("http://x", "k", ""); err == nil {
 		t.Error("empty secret accepted for HS256")
 	}
 }
 
 func TestFlexString(t *testing.T) {
-	var v struct{ A, B, C FlexString }
+	var v struct{ A, B, C selcom.FlexString }
 	if err := json.Unmarshal([]byte(`{"A":"1000","B":2000,"C":null}`), &v); err != nil {
 		t.Fatal(err)
 	}

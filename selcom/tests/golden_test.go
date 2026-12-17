@@ -1,7 +1,8 @@
-package selcom
+package tests
 
 import (
 	"encoding/json"
+	"github.com/bruxslab/selcom-go/selcom"
 	"os"
 	"testing"
 )
@@ -35,24 +36,24 @@ func loadGolden(t *testing.T) map[string]golden {
 }
 
 // Payloads for testdata/golden.json, in signing order.
-var goldenCases = map[string]Fields{
+var goldenCases = map[string]selcom.Fields{
 	"readme_order": {
-		{"vendor", "VENDORTILL"}, {"order_id", "1218d5Qb"}, {"buyer_email", "john@example.com"},
-		{"buyer_name", "John Joh"}, {"buyer_phone", "255682555555"}, {"amount", 8000}, {"currency", "TZS"},
-		{"buyer_remarks", "None"}, {"merchant_remarks", "None"}, {"no_of_items", 1},
+		{Key: "vendor", Value: "VENDORTILL"}, {Key: "order_id", Value: "1218d5Qb"}, {Key: "buyer_email", Value: "john@example.com"},
+		{Key: "buyer_name", Value: "John Joh"}, {Key: "buyer_phone", Value: "255682555555"}, {Key: "amount", Value: 8000}, {Key: "currency", Value: "TZS"},
+		{Key: "buyer_remarks", Value: "None"}, {Key: "merchant_remarks", Value: "None"}, {Key: "no_of_items", Value: 1},
 	},
 	"types": {
-		{"s", "hello world"}, {"i", -42}, {"f", 8000.5}, {"fint", 8000.0}, {"t", true}, {"fa", false},
-		{"n", nil}, {"u", "Malipo ya bidhaa – Dar"}, {"amp", "a&b=c"},
+		{Key: "s", Value: "hello world"}, {Key: "i", Value: -42}, {Key: "f", Value: 8000.5}, {Key: "fint", Value: 8000.0}, {Key: "t", Value: true}, {Key: "fa", Value: false},
+		{Key: "n", Value: nil}, {Key: "u", Value: "Malipo ya bidhaa – Dar"}, {Key: "amp", Value: "a&b=c"},
 	},
 	"dotted": {
-		{"billing.firstname", "Asha"}, {"billing.city", "Dar es Salaam"}, {"expiry", 60},
+		{Key: "billing.firstname", Value: "Asha"}, {Key: "billing.city", Value: "Dar es Salaam"}, {Key: "expiry", Value: 60},
 	},
-	"single": {{"order_id", "XYZ123444"}},
+	"single": {{Key: "order_id", Value: "XYZ123444"}},
 	"empty":  {},
 	"webhook": {
-		{"transid", "7945454515"}, {"order_id", "602021152"}, {"reference", "856266164161"},
-		{"result", "SUCCESS"}, {"resultcode", "000"}, {"payment_status", "COMPLETED"},
+		{Key: "transid", Value: "7945454515"}, {Key: "order_id", Value: "602021152"}, {Key: "reference", Value: "856266164161"},
+		{Key: "result", Value: "SUCCESS"}, {Key: "resultcode", Value: "000"}, {Key: "payment_status", Value: "COMPLETED"},
 	},
 }
 
@@ -63,7 +64,7 @@ func TestSignaturesMatchGolden(t *testing.T) {
 		if !ok {
 			t.Fatalf("no golden case %q", name)
 		}
-		got, err := ComputeHeaders(testKey, HMACSigner{Secret: testSecret}, want.Timestamp, fields)
+		got, err := selcom.ComputeHeaders(testKey, selcom.HMACSigner{Secret: testSecret}, want.Timestamp, fields)
 		if err != nil {
 			t.Fatalf("%s: %v", name, err)
 		}
@@ -89,7 +90,7 @@ func TestTimestampFormat(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := FormatTimestamp(parsed); got != ts {
+	if got := selcom.FormatTimestamp(parsed); got != ts {
 		t.Errorf("FormatTimestamp = %q, want %q", got, ts)
 	}
 }

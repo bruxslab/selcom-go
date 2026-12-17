@@ -1,9 +1,10 @@
-package selcom
+package tests
 
 import (
 	"context"
 	"encoding/base64"
 	"encoding/json"
+	"github.com/bruxslab/selcom-go/selcom"
 	"testing"
 )
 
@@ -12,10 +13,10 @@ func TestCreateOrderMinimal(t *testing.T) {
 	srv := fakeServer(t, 200, okReply, &got)
 	c := newTestClient(t, srv.URL)
 
-	order, resp, err := c.Checkout.CreateOrderMinimal(context.Background(), CreateOrderMinimalRequest{
+	order, resp, err := c.Checkout.CreateOrderMinimal(context.Background(), selcom.CreateOrderMinimalRequest{
 		Vendor: "VENDORTILL", OrderID: "1218d5Qb", BuyerEmail: "john@example.com", BuyerName: "John Joh",
 		BuyerPhone: "255682555555", Amount: 8000, Currency: "TZS", NoOfItems: 1,
-		OrderOptions: OrderOptions{WebhookURL: "https://shop.example/hook", BuyerRemarks: "None", ExpiryMinutes: 60},
+		OrderOptions: selcom.OrderOptions{WebhookURL: "https://shop.example/hook", BuyerRemarks: "None", ExpiryMinutes: 60},
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -45,11 +46,11 @@ func TestCreateOrderFlattensAddresses(t *testing.T) {
 	var got captured
 	srv := fakeServer(t, 200, okReply, &got)
 	c := newTestClient(t, srv.URL)
-	_, _, err := c.Checkout.CreateOrder(context.Background(), CreateOrderRequest{
+	_, _, err := c.Checkout.CreateOrder(context.Background(), selcom.CreateOrderRequest{
 		Vendor: "V", OrderID: "O1", BuyerEmail: "e", BuyerName: "n", BuyerPhone: "255", Amount: 1000,
 		Currency: "TZS", NoOfItems: 2,
-		PaymentMethods: []string{PaymentCard, PaymentMobileMoneyPull},
-		Billing: Address{FirstName: "Asha", LastName: "M", Address1: "Plot 1", City: "Dar es Salaam",
+		PaymentMethods: []string{selcom.PaymentCard, selcom.PaymentMobileMoneyPull},
+		Billing: selcom.Address{FirstName: "Asha", LastName: "M", Address1: "Plot 1", City: "Dar es Salaam",
 			StateOrRegion: "Dar", PostcodeOrPOBox: "123", Country: "TZ", Phone: "255"},
 	})
 	if err != nil {
@@ -91,7 +92,7 @@ func TestOrderStatusAndCancel(t *testing.T) {
 
 func TestPOSPaymentNeedsMSISDN(t *testing.T) {
 	c := newTestClient(t, "http://unused")
-	_, err := c.Checkout.InitiatePOSPayment(context.Background(), POSPaymentRequest{Currency: "TZS", Amount: 5000, PaymentMethod: "MOBILEMONEY"})
+	_, err := c.Checkout.InitiatePOSPayment(context.Background(), selcom.POSPaymentRequest{Currency: "TZS", Amount: 5000, PaymentMethod: "MOBILEMONEY"})
 	if err == nil {
 		t.Fatal("expected error")
 	}

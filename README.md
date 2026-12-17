@@ -31,6 +31,7 @@ See `example/main.go` for a full flow including the webhook handler.
 | `selcom/checkout.go` | Checkout service: all 12 endpoints |
 | `selcom/webhook.go` | `ParseWebhook`, `WebhookHandler` |
 | `selcom/c2b.go` | C2B service: push USSD, status query, `C2BHandler` for inbound calls |
+| `selcom/tests/` | Tests, run against the public API only |
 
 ## Generic calls
 
@@ -44,7 +45,7 @@ resp, err := client.Post(ctx, "/v1/vendor/balance", selcom.Fields{}.Add("vendor"
 ## Behaviour
 
 - **Signatures are checked against known-good vectors** in
-  `selcom/testdata/golden.json` (`go test ./...`).
+  `selcom/tests/testdata/golden.json` (`go test ./...`).
 - **Errors.** Network failures, non-JSON replies, HTTP errors and any
   `resultcode` other than `000` (success) or `111`/`927` (in progress) return
   an error. `*APIError` carries the result code, message and full response.

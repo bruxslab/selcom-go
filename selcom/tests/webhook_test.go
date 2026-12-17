@@ -1,8 +1,9 @@
-package selcom
+package tests
 
 import (
 	"context"
 	"errors"
+	"github.com/bruxslab/selcom-go/selcom"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -34,7 +35,7 @@ type bodyReader struct{ *strings.Reader }
 func (bodyReader) Close() error { return nil }
 
 func TestWebhookValidSignatureVerifies(t *testing.T) {
-	ev, err := ParseWebhook(webhookRequest(t, nil), testSecret)
+	ev, err := selcom.ParseWebhook(webhookRequest(t, nil), testSecret)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -47,13 +48,13 @@ func TestWebhookTamperedIsRejected(t *testing.T) {
 	r := webhookRequest(t, func(_ *http.Request, body *string) {
 		*body = strings.Replace(*body, "602021152", "999999999", 1)
 	})
-	if _, err := ParseWebhook(r, testSecret); !errors.Is(err, ErrWebhookSignature) {
+	if _, err := selcom.ParseWebhook(r, testSecret); !errors.Is(err, selcom.ErrWebhookSignature) {
 		t.Fatalf("err = %v", err)
 	}
 }
 
 func TestWebhookWrongSecret(t *testing.T) {
-	if _, err := ParseWebhook(webhookRequest(t, nil), "other"); !errors.Is(err, ErrWebhookSignature) {
+	if _, err := selcom.ParseWebhook(webhookRequest(t, nil), "other"); !errors.Is(err, selcom.ErrWebhookSignature) {
 		t.Fatalf("err = %v", err)
 	}
 }
@@ -62,14 +63,14 @@ func TestWebhookMustSignKeyFields(t *testing.T) {
 	r := webhookRequest(t, func(r *http.Request, _ *string) {
 		r.Header.Set("Signed-Fields", "transid,order_id")
 	})
-	if _, err := ParseWebhook(r, testSecret); !errors.Is(err, ErrWebhookSignature) {
+	if _, err := selcom.ParseWebhook(r, testSecret); !errors.Is(err, selcom.ErrWebhookSignature) {
 		t.Fatalf("err = %v", err)
 	}
 }
 
 func TestWebhookSkipVerify(t *testing.T) {
 	r := webhookRequest(t, func(r *http.Request, _ *string) { r.Header.Del("Digest") })
-	ev, err := ParseWebhook(r, testSecret, SkipSignatureCheck())
+	ev, err := selcom.ParseWebhook(r, testSecret, selcom.SkipSignatureCheck())
 	if err != nil || ev.Verified {
 		t.Fatalf("ev=%+v err=%v", ev, err)
 	}
@@ -77,7 +78,7 @@ func TestWebhookSkipVerify(t *testing.T) {
 
 func TestWebhookHandler(t *testing.T) {
 	var seen string
-	h := WebhookHandler(testSecret, func(_ context.Context, ev *WebhookEvent) error {
+	h := selcom.WebhookHandler(testSecret, func(_ context.Context, ev *selcom.WebhookEvent) error {
 		seen = ev.OrderID
 		return nil
 	})
