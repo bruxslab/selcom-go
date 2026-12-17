@@ -4,18 +4,23 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"math"
+	"strconv"
 	"strings"
 )
 
 // Result codes documented by Selcom.
 const (
 	CodeSuccess    = "000"
-	CodeInProgress = "111"
+	CodeInProgress = "111" // accepted, still being processed
+	CodeQueued     = "927" // also in progress
+	CodeAmbiguous  = "999" // outcome unknown until Selcom reconciles it
 )
 
 // Response is Selcom's common response envelope.
 type Response struct {
 	Reference  string          `json:"reference"`
+	TransID    string          `json:"transid"`
 	ResultCode string          `json:"resultcode"`
 	Result     string          `json:"result"`
 	Message    string          `json:"message"`
@@ -30,8 +35,11 @@ type Response struct {
 // IsSuccess reports resultcode "000".
 func (r *Response) IsSuccess() bool { return r.ResultCode == CodeSuccess }
 
-// IsPending reports resultcode "111" (accepted, still being processed).
-func (r *Response) IsPending() bool { return r.ResultCode == CodeInProgress }
+// IsPending reports resultcode "111" or "927": accepted, still being
+// processed. Query the status again after a few minutes.
+func (r *Response) IsPending() bool {
+	return r.ResultCode == CodeInProgress || r.ResultCode == CodeQueued
+}
 
 // DecodeData unmarshals the data field into v. Selcom usually returns data as
 // an array; pass a pointer to a slice.
@@ -77,3 +85,17 @@ func (s *FlexString) UnmarshalJSON(b []byte) error {
 }
 
 func (s FlexString) String() string { return string(s) }
+
+// Int64 parses the value as a whole number. "1000" and "1000.00" both give
+// 1000; an empty value, a fraction or a non-number is an error.
+func (s FlexString) Int64() (int64, error) {
+	str := strings.TrimSpace(string(s))
+	if n, err := strconv.ParseInt(str, 10, 64); err == nil {
+		return n, nil
+	}
+	f, err := strconv.ParseFloat(str, 64)
+	if err != nil || f != math.Trunc(f) || math.Abs(f) >= 1<<53 {
+		return 0, fmt.Errorf("selcom: %q is not a whole number", str)
+	}
+	return int64(f), nil
+}

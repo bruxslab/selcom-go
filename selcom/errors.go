@@ -6,7 +6,8 @@ import (
 )
 
 // APIError is returned when Selcom answers with a failure: an HTTP error
-// status, or a resultcode other than "000" (success) or "111" (in progress).
+// status, or a resultcode other than success ("000") or in progress ("111",
+// "927"). Resultcode "999" also lands here: see IsAmbiguous.
 type APIError struct {
 	HTTPStatus int
 	ResultCode string
@@ -26,6 +27,11 @@ func (e *APIError) Error() string {
 
 // ErrInvalidResponse wraps a response body that is not valid JSON.
 var ErrInvalidResponse = errors.New("selcom: invalid (non-JSON) response")
+
+// IsAmbiguous reports whether err is an APIError with resultcode "999": the
+// outcome is unknown, not failed. Do not retry the payment; query its status
+// again later.
+func IsAmbiguous(err error) bool { return IsResultCode(err, CodeAmbiguous) }
 
 // IsResultCode reports whether err is an APIError with the given resultcode.
 func IsResultCode(err error, code string) bool {

@@ -32,6 +32,8 @@ type Client struct {
 
 	// Checkout is the Checkout (payment gateway) API.
 	Checkout *CheckoutService
+	// C2B is the customer-to-business collection API.
+	C2B *C2BService
 }
 
 // Option configures a Client.
@@ -81,6 +83,7 @@ func New(baseURL, apiKey, apiSecret string, opts ...Option) (*Client, error) {
 		return nil, errors.New("selcom: apiSecret is required for HS256 signing")
 	}
 	c.Checkout = &CheckoutService{c: c}
+	c.C2B = &C2BService{c: c}
 	return c, nil
 }
 
