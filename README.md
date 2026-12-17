@@ -113,6 +113,28 @@ http.Handle("/selcom/c2b/", &selcom.C2BHandler{
 })
 ```
 
+### Vendor and operators
+
+`Vendor` is your own Selcom till or float account number, issued by Selcom
+when your merchant account is set up (the docs use `VENDORTILL` as a
+placeholder). Use the sandbox value Selcom gives you for testing.
+
+`C2BRequest.Operator` names the wallet the customer paid from:
+
+| Constant | Value | Wallet |
+|---|---|---|
+| `OperatorAirtelMoney` | `AIRTELMONEY` | Airtel Money |
+| `OperatorMPesa` | `MPESA-TZ` | Vodacom M-Pesa |
+| `OperatorTigoPesa` | `TIGOPESATZ` | Tigo Pesa (Mixx by Yas) |
+| `OperatorHaloPesa` | `HALOPESATZ` | Halotel HaloPesa |
+| `OperatorTTCLMobile` | `TTCLMOBILE` | TTCL T-Pesa |
+| `OperatorZantelEzyPesa` | `ZANTELEZPESA` | Zantel Ezy Pesa |
+
+These are the values in Selcom's docs; Selcom may send others, so don't
+reject an unknown operator.
+
+### Notes
+
 - A rejected or failed **validation** makes Selcom reverse the payment.
 - A failed or slow **notification** does not: Selcom holds the payment for
   manual reconciliation. Keep `Notify` fast and idempotent.

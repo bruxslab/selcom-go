@@ -53,6 +53,17 @@ func (s *C2BService) QueryStatus(ctx context.Context, transID, reference string)
 	return s.c.Get(ctx, "/v1/c2b/query-status", f)
 }
 
+// Operators: the mobile wallets a C2B payment can come from, as sent in
+// C2BRequest.Operator. Selcom may add others; treat unknown values as valid.
+const (
+	OperatorAirtelMoney   = "AIRTELMONEY"  // Airtel Money
+	OperatorMPesa         = "MPESA-TZ"     // Vodacom M-Pesa
+	OperatorTigoPesa      = "TIGOPESATZ"   // Tigo Pesa (Mixx by Yas)
+	OperatorHaloPesa      = "HALOPESATZ"   // Halotel HaloPesa
+	OperatorTTCLMobile    = "TTCLMOBILE"   // TTCL T-Pesa
+	OperatorZantelEzyPesa = "ZANTELEZPESA" // Zantel Ezy Pesa
+)
+
 // Result codes a business returns to Selcom's C2B callbacks.
 const (
 	C2BInvalidReference = "010" // unknown account or utilityref
@@ -65,7 +76,7 @@ const (
 // C2BRequest is what Selcom sends to a business's lookup, validation and
 // notification endpoints. Lookup requests carry no amount.
 type C2BRequest struct {
-	Operator   string     `json:"operator"` // e.g. AIRTELMONEY, MPESA-TZ, TIGOPESATZ
+	Operator   string     `json:"operator"` // one of the Operator* constants
 	TransID    string     `json:"transid"`
 	Reference  string     `json:"reference"` // Selcom's transaction reference
 	UtilityRef string     `json:"utilityref"`
