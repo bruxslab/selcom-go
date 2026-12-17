@@ -1,0 +1,39 @@
+{
+    "readme_order": {
+        "auth": "SELCOM MjAyY2I5NjJhYzU5MDc1Yjk2NGIwNzE1MmQyMzRiNzA=",
+        "timestamp": "2026-12-17T13:50:24+03:00",
+        "digest": "7VI+ZlzdSZvioybv+AlhJ\/slfXdBhrGhdCGJA2RZN+M=",
+        "signed_fields": "vendor,order_id,buyer_email,buyer_name,buyer_phone,amount,currency,buyer_remarks,merchant_remarks,no_of_items"
+    },
+    "types": {
+        "auth": "SELCOM MjAyY2I5NjJhYzU5MDc1Yjk2NGIwNzE1MmQyMzRiNzA=",
+        "timestamp": "2026-12-17T13:50:24+03:00",
+        "digest": "fJQ\/x2Whc4vVoc\/2QoaQO5DoVQLI+Km\/xQGyKkpXvsk=",
+        "signed_fields": "s,i,f,fint,t,fa,n,u,amp"
+    },
+    "dotted": {
+        "auth": "SELCOM MjAyY2I5NjJhYzU5MDc1Yjk2NGIwNzE1MmQyMzRiNzA=",
+        "timestamp": "2026-12-17T13:50:24+03:00",
+        "digest": "WSsTNVP+3Hpv1Fxv\/HE+e8oedzOtLqX53awmdNFJamQ=",
+        "signed_fields": "billing.firstname,billing.city,expiry"
+    },
+    "single": {
+        "auth": "SELCOM MjAyY2I5NjJhYzU5MDc1Yjk2NGIwNzE1MmQyMzRiNzA=",
+        "timestamp": "2026-12-17T13:50:24+03:00",
+        "digest": "Ehup9SrLq970XAyXWL+I\/3ZekbnbsFLGBf0Pojq2kR8=",
+        "signed_fields": "order_id"
+    },
+    "empty": {
+        "auth": "SELCOM MjAyY2I5NjJhYzU5MDc1Yjk2NGIwNzE1MmQyMzRiNzA=",
+        "timestamp": "2026-12-17T13:50:24+03:00",
+        "digest": "1Xj8zFQCVUWoTG11+IUOuMHALiguwCYJwtgDYqtgtoQ=",
+        "signed_fields": ""
+    },
+    "webhook": {
+        "auth": "SELCOM MjAyY2I5NjJhYzU5MDc1Yjk2NGIwNzE1MmQyMzRiNzA=",
+        "timestamp": "2026-12-17T13:50:24+03:00",
+        "digest": "\/N9+LkQ18EfTnuNvBRaxGzGnwC\/iojrVBju4s3D4HuY=",
+        "signed_fields": "transid,order_id,reference,result,resultcode,payment_status",
+        "body": "{\"transid\":\"7945454515\",\"order_id\":\"602021152\",\"reference\":\"856266164161\",\"result\":\"SUCCESS\",\"resultcode\":\"000\",\"payment_status\":\"COMPLETED\",\"channel\":\"TIGOPESATZ\",\"amount\":10000,\"phone\":\"255000000001\"}"
+    }
+}
